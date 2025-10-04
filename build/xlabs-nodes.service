@@ -1,0 +1,25 @@
+[Unit]
+Description=Blockwatcher Monitor
+After=network.target
+
+[Service]
+Type=simple
+User=blockchain
+Group=blockchain
+WorkingDirectory=/opt/blockwatcher
+ExecStart=/opt/blockwatcher/blockwatcher
+Restart=always
+RestartSec=5
+Environment=PORT=8080
+Environment=LOG_LEVEL=info
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/blockwatcher/data
+ReadWritePaths=/opt/blockwatcher/configs
+
+[Install]
+WantedBy=multi-user.target

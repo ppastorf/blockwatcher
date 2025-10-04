@@ -1,0 +1,14 @@
+{
+  "blockchain": "solana",
+  "network": "mainnet",
+  "rpc_url": "http://localhost:8899",
+  "protocol": "http",
+  "api_methods": {
+    "latest_block": "getBlockHeight",
+    "sync_status": "getHealth"
+  },
+  "block_interval": "400000000",
+  "sync_threshold": 5,
+  "query_interval": "30000000000",
+  "nodes": []
+}

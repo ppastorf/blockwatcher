@@ -1,0 +1,14 @@
+{
+  "blockchain": "cosmos",
+  "network": "mainnet",
+  "rpc_url": "http://localhost:26657",
+  "protocol": "http",
+  "api_methods": {
+    "latest_block": "cosmos/base/tendermint/v1beta1/blocks/latest",
+    "sync_status": "cosmos/base/tendermint/v1beta1/syncing"
+  },
+  "block_interval": "6000000000",
+  "sync_threshold": 5,
+  "query_interval": "30000000000",
+  "nodes": []
+}

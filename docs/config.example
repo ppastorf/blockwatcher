@@ -1,0 +1,16 @@
+# Blockchain Node Monitor Configuration
+
+# Server Configuration
+PORT=8080
+LOG_LEVEL=info
+
+# Monitoring Configuration
+MONITOR_INTERVAL=30s
+QUERY_TIMEOUT=10s
+WS_UPDATE_INTERVAL=5s
+
+# Example Node URLs for testing:
+# Ethereum: http://localhost:8545
+# Bitcoin: http://localhost:18332
+# Polygon: http://localhost:8546
+# Avalanche: http://localhost:8547

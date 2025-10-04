@@ -1,0 +1,26 @@
+services:
+  blockwatcher:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    ports:
+      - '8080:8080'
+    volumes:
+      - ./config/nodes:/root/config/nodes
+    environment:
+      - PORT=8080
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '--quiet',
+          '--tries=1',
+          '--spider',
+          'http://localhost:8080/api/nodes',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

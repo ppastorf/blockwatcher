@@ -1,0 +1,14 @@
+{
+  "blockchain": "bsc",
+  "network": "mainnet",
+  "rpc_url": "http://localhost:8555",
+  "protocol": "http",
+  "api_methods": {
+    "latest_block": "eth_getBlockByNumber",
+    "sync_status": "eth_syncing"
+  },
+  "block_interval": "3000000000",
+  "sync_threshold": 5,
+  "query_interval": "30000000000",
+  "nodes": []
+}

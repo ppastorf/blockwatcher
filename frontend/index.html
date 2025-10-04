@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockwatcher - Blockchain Monitor</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+                <h1>Blockwatcher</h1>
+        </header>
+        
+        <main class="main">
+            <div class="toolbar">
+                <button id="add-node-btn" class="btn btn-primary">+ Add Node</button>
+                <button id="refresh-all-btn" class="btn btn-secondary"> Refresh All</button>
+                <div class="stats">
+                    <span id="total-nodes">0</span> nodes
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="nodes-table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Name</th>
+                            <th>Blockchain</th>
+                            <th>Network</th>
+                            <th>Protocol</th>
+                            <th>Latest Block</th>
+                            <th>Sync Progress</th>
+                            <th>Last Check</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="nodes-tbody">
+                        <!-- Nodes will be rendered here -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+        
+        <!-- Add Node Modal -->
+        <div id="add-node-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Add New Node</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <form id="add-node-form">
+                    <div class="form-group">
+                        <label for="node-name">Node Name</label>
+                        <input type="text" id="node-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="node-blockchain">Blockchain</label>
+                        <select id="node-blockchain" required>
+                            <option value="ethereum">Ethereum</option>
+                            <option value="bitcoin">Bitcoin</option>
+                            <option value="polygon">Polygon</option>
+                            <option value="avalanche">Avalanche</option>
+                            <option value="cosmos">Cosmos-based Chain</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="node-network">Network</label>
+                        <select id="node-network" required>
+                            <option value="mainnet">Mainnet</option>
+                            <option value="testnet">Testnet</option>
+                            <option value="devnet">Devnet</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="node-protocol">Protocol</label>
+                        <select id="node-protocol" required>
+                            <option value="http">HTTP</option>
+                            <option value="https">HTTPS</option>
+                            <option value="ws">WebSocket (ws)</option>
+                            <option value="wss">WebSocket Secure (wss)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="node-rpc">RPC URL</label>
+                        <input type="text" id="node-rpc" placeholder="http://localhost:8545" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>External Links</label>
+                        <div id="urls-container">
+                            <!-- URLs will be added here -->
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="add-url-btn">+ Add Link</button>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancel-add">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add Node</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

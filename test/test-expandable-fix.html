@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Expandable Cards</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #0d1117;
+            color: #c9d1d9;
+            padding: 2rem;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #30363d;
+            background: #21262d;
+            color: #c9d1d9;
+            border-radius: 3px;
+            cursor: pointer;
+            margin: 0.25rem;
+        }
+        .btn:hover {
+            background: #30363d;
+        }
+        .node-details-row {
+            background: #0d1117;
+            border-top: 1px solid #21262d;
+        }
+        .node-details-content {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem;
+        }
+        .url-link {
+            display: inline-block;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            text-decoration: none;
+            margin: 0.25rem;
+            background: #21262d;
+            color: #58a6ff;
+            border: 1px solid #58a6ff;
+        }
+        .url-link:hover {
+            background: #58a6ff;
+            color: #0d1117;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Expandable Cards</h1>
+    
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="border: 1px solid #30363d; padding: 0.5rem;">Name</th>
+                <th style="border: 1px solid #30363d; padding: 0.5rem;">Status</th>
+                <th style="border: 1px solid #30363d; padding: 0.5rem;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="border: 1px solid #30363d; padding: 0.5rem;">Test Node 1</td>
+                <td style="border: 1px solid #30363d; padding: 0.5rem;">Online</td>
+                <td style="border: 1px solid #30363d; padding: 0.5rem;">
+                    <button class="btn" id="expand-btn-test1" onclick="toggleExpansion('test1')" title="Expand/Collapse">▼</button>
+                </td>
+            </tr>
+            <tr class="node-details-row" id="details-test1" style="display: none;">
+                <td colspan="3" class="node-details-cell" style="padding: 0;">
+                    <div class="node-details-content">
+                        <h4>External Links</h4>
+                        <div>
+                            <a href="#" class="url-link"> Dashboard</a>
+                            <a href="#" class="url-link"> Runbook</a>
+                            <a href="#" class="url-link"> Docs</a>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        function toggleExpansion(nodeId) {
+            console.log('Toggling expansion for node:', nodeId);
+            
+            const detailsRow = document.getElementById(`details-${nodeId}`);
+            const expandButton = document.getElementById(`expand-btn-${nodeId}`);
+            
+            console.log('Details row:', detailsRow);
+            console.log('Expand button:', expandButton);
+            
+            if (!detailsRow || !expandButton) {
+                console.error('Could not find details row or expand button for node:', nodeId);
+                return;
+            }
+            
+            console.log('Current display:', detailsRow.style.display);
+            
+            if (detailsRow.style.display === 'none' || detailsRow.style.display === '') {
+                detailsRow.style.display = 'table-row';
+                expandButton.textContent = '▲';
+                expandButton.title = 'Collapse';
+                console.log('Expanded');
+            } else {
+                detailsRow.style.display = 'none';
+                expandButton.textContent = '▼';
+                expandButton.title = 'Expand';
+                console.log('Collapsed');
+            }
+        }
+    </script>
+</body>
+</html>

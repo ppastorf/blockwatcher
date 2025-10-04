@@ -1,0 +1,107 @@
+{
+  "blockchain": "ethereum",
+  "network": "mainnet",
+  "rpc_url": "http://localhost:8545",
+  "protocol": "http",
+  "api_methods": {
+    "latest_block": "eth_getBlockByNumber",
+    "sync_status": "eth_syncing"
+  },
+  "block_interval": "12000000000",
+  "sync_threshold": 5,
+  "query_interval": "30000000000",
+  "nodes": [
+    {
+      "id": "ethereum-mainnet-1",
+      "name": "Ethereum Mainnet Node (HTTP)",
+      "rpc_url": "http://localhost:8545",
+      "protocol": "http",
+      "urls": [
+        {
+          "name": "Grafana Dashboard",
+          "url": "http://localhost:3000/d/ethereum/mainnet-dashboard",
+          "type": "dashboard"
+        },
+        {
+          "name": "Node Runbook",
+          "url": "https://docs.ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/",
+          "type": "runbook"
+        },
+        {
+          "name": "Geth Logs",
+          "url": "http://localhost:5601/app/logs/stream",
+          "type": "logs"
+        }
+      ]
+    },
+    {
+      "id": "ethereum-mainnet-2",
+      "name": "Ethereum Mainnet Node (HTTPS)",
+      "rpc_url": "https://mainnet.infura.io/v3/YOUR_PROJECT_ID",
+      "protocol": "https",
+      "urls": [
+        {
+          "name": "Infura Dashboard",
+          "url": "https://infura.io/dashboard",
+          "type": "dashboard"
+        },
+        {
+          "name": "Ethereum Explorer",
+          "url": "https://etherscan.io/",
+          "type": "dashboard"
+        },
+        {
+          "name": "Ethereum Documentation",
+          "url": "https://ethereum.org/en/developers/docs/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ethereum-mainnet-3",
+      "name": "Ethereum Mainnet Node (WebSocket)",
+      "rpc_url": "ws://localhost:8546",
+      "protocol": "ws",
+      "urls": [
+        {
+          "name": "WebSocket Monitor",
+          "url": "http://localhost:3001/ws-monitor",
+          "type": "dashboard"
+        },
+        {
+          "name": "Real-time Metrics",
+          "url": "http://localhost:9090/graph?g0.expr=up",
+          "type": "metrics"
+        },
+        {
+          "name": "WebSocket Documentation",
+          "url": "https://ethereum.org/en/developers/docs/apis/json-rpc/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ethereum-mainnet-4",
+      "name": "Ethereum Mainnet Node (WSS)",
+      "rpc_url": "wss://mainnet.infura.io/ws/v3/YOUR_PROJECT_ID",
+      "protocol": "wss",
+      "urls": [
+        {
+          "name": "Secure WebSocket Monitor",
+          "url": "https://monitor.company.com/ethereum",
+          "type": "dashboard"
+        },
+        {
+          "name": "SSL Certificate Status",
+          "url": "https://www.ssllabs.com/ssltest/",
+          "type": "metrics"
+        },
+        {
+          "name": "Security Runbook",
+          "url": "https://docs.company.com/security/websocket-tls",
+          "type": "runbook"
+        }
+      ]
+    }
+  ]
+}
