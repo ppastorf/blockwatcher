@@ -23,6 +23,41 @@ body {
     align-items: center;
 }
 
+/* Search Container */
+.search-container {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 1rem;
+}
+
+.search-bar {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    max-width: 600px;
+}
+
+#search-input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #e6edf3;
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease;
+}
+
+#search-input:focus {
+    outline: none;
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+}
+
+#search-input::placeholder {
+    color: #7d8590;
+}
+
 .header h1 {
     color: #58a6ff;
     font-size: 1.2rem;
@@ -172,8 +207,8 @@ body {
 
 .protocol-badge.http {
     background: #0d1117;
-    color: #58a6ff;
-    border-color: #58a6ff;
+    color: #d29922;
+    border-color: #d29922;
 }
 
 .protocol-badge.https {
@@ -184,14 +219,14 @@ body {
 
 .protocol-badge.ws {
     background: #0d1117;
-    color: #f85149;
-    border-color: #f85149;
+    color: #d29922;
+    border-color: #d29922;
 }
 
 .protocol-badge.wss {
     background: #0d1117;
-    color: #d29922;
-    border-color: #d29922;
+    color: #3fb950;
+    border-color: #3fb950;
 }
 
 /* URL Links */
@@ -293,6 +328,7 @@ body {
 .node-details-row {
     background: #0d1117;
     border-top: 1px solid #21262d;
+    transition: opacity 0.1s ease-in-out;
 }
 
 .node-details-cell {
@@ -318,6 +354,37 @@ body {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+.node-section {
+    margin-bottom: 1rem;
+}
+
+.node-section:last-child {
+    margin-bottom: 0;
+}
+
+.node-tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.node-tag {
+    display: inline-block;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+    cursor: default;
+}
+
+.node-tag:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 
@@ -401,6 +468,14 @@ body {
 
 .btn-danger:hover {
     background: #f85149;
+}
+
+.btn-disabled {
+    background: #21262d;
+    color: #7d8590;
+    border: 1px solid #30363d;
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
 .btn-success {

@@ -183,6 +183,9 @@ class NodeMonitorApp extends Component {
     this.api = new APIService();
     this.ws = new WebSocketService();
     this.nodes = [];
+    this.filteredNodes = [];
+    this.searchQuery = '';
+    this.expandedRows = new Set(); // Track expanded rows
     this.init();
   }
 
@@ -207,6 +210,17 @@ class NodeMonitorApp extends Component {
     document.getElementById('add-url-btn').addEventListener('click', () => {
       this.addUrlField();
     });
+
+    // Search functionality
+    document.getElementById('search-input').addEventListener('input', e => {
+      this.handleSearch(e.target.value);
+    });
+
+    document
+      .getElementById('clear-search-btn')
+      .addEventListener('click', () => {
+        this.clearSearch();
+      });
 
     // Modal events
     const modal = document.getElementById('add-node-modal');
@@ -241,9 +255,11 @@ class NodeMonitorApp extends Component {
     });
 
     this.ws.on('message', data => {
-      if (data.type === 'initial_state' || data.type === 'update') {
+      if (data.type === 'initial_state') {
         this.nodes = data.nodes;
         this.render();
+      } else if (data.type === 'update') {
+        this.updateNodes(data.nodes);
       }
     });
 
@@ -333,6 +349,19 @@ class NodeMonitorApp extends Component {
       .join('');
   }
 
+  renderNodeTags(tags) {
+    if (!tags || tags.length === 0) {
+      return '<span style="color: #7d8590;">No tags</span>';
+    }
+
+    return tags
+      .map(tag => {
+        const color = this.getTagColor(tag);
+        return `<span class="node-tag" style="background: ${color.bg}; color: ${color.color}; border-color: ${color.border};">${tag}</span>`;
+      })
+      .join('');
+  }
+
   getUrlIcon(type) {
     const icons = {
       dashboard: '',
@@ -381,22 +410,440 @@ class NodeMonitorApp extends Component {
       detailsRow.style.display = 'table-row';
       expandButton.textContent = '▲';
       expandButton.title = 'Collapse';
+      this.expandedRows.add(nodeId); // Track expanded row
       console.log('Expanded row');
     } else {
       detailsRow.style.display = 'none';
       expandButton.textContent = '▼';
       expandButton.title = 'Expand';
+      this.expandedRows.delete(nodeId); // Remove from expanded rows
       console.log('Collapsed row');
     }
   }
 
+  // Efficiently update nodes without full re-render
+  updateNodes(newNodes) {
+    // Store current expanded state before any updates
+    const currentExpandedState = new Set();
+    this.expandedRows.forEach(nodeId => {
+      const detailsRow = document.getElementById(`details-${nodeId}`);
+      if (detailsRow && detailsRow.style.display !== 'none') {
+        currentExpandedState.add(nodeId);
+      }
+    });
+
+    // Update the nodes array
+    this.nodes = newNodes;
+
+    // Update total count
+    const totalNodesElement = document.getElementById('total-nodes');
+    if (totalNodesElement) {
+      totalNodesElement.textContent = this.nodes.length;
+    }
+
+    // Update each node row individually
+    this.nodes.forEach(node => {
+      this.updateNodeRow(node);
+    });
+
+    // Restore expanded state immediately after updates using requestAnimationFrame
+    requestAnimationFrame(() => {
+      currentExpandedState.forEach(nodeId => {
+        const detailsRow = document.getElementById(`details-${nodeId}`);
+        const expandButton = document.getElementById(`expand-btn-${nodeId}`);
+
+        if (detailsRow && expandButton) {
+          detailsRow.style.display = 'table-row';
+          expandButton.textContent = '▲';
+          expandButton.title = 'Collapse';
+          this.expandedRows.add(nodeId);
+        }
+      });
+    });
+  }
+
+  // Update a single node row
+  updateNodeRow(node) {
+    const row = document.querySelector(`tr[data-node-id="${node.id}"]`);
+    if (!row) return;
+
+    // Update status badge
+    const statusCell = row.querySelector('.status-badge');
+    if (statusCell) {
+      statusCell.className = `status-badge ${this.getStatusClass(node.status)}`;
+      statusCell.textContent = this.getStatusText(node.status);
+    }
+
+    // Update name and error
+    const nameCell = row.cells[1];
+    if (nameCell) {
+      nameCell.innerHTML = `
+        <strong>${node.name}</strong>
+        ${node.last_error ? `<br><small style="color: #f85149;">${node.last_error}</small>` : ''}
+      `;
+    }
+
+    // Update latest block
+    const blockCell = row.cells[5];
+    if (blockCell) {
+      if (node.block_info) {
+        blockCell.innerHTML = `
+          <div class="block-number">#${node.block_info.number.toLocaleString()}</div>
+          <small style="color: #7d8590;">${this.formatTimestamp(node.block_info.timestamp)}</small>
+        `;
+      } else {
+        blockCell.textContent = 'N/A';
+      }
+    }
+
+    // Update sync progress
+    const syncCell = row.cells[6];
+    if (syncCell) {
+      if (node.sync_status) {
+        syncCell.innerHTML = `
+          <div class="sync-progress">
+            <div class="sync-progress-bar">
+              <div class="sync-progress-fill" style="width: ${(node.sync_status.sync_progress * 100).toFixed(1)}%"></div>
+            </div>
+            <div class="sync-progress-text">
+              ${node.sync_status.is_synced ? '' : `${(node.sync_status.sync_progress * 100).toFixed(0)}%`}
+            </div>
+          </div>
+        `;
+      } else {
+        syncCell.textContent = 'N/A';
+      }
+    }
+
+    // Update last check
+    const lastCheckCell = row.cells[7];
+    if (lastCheckCell) {
+      lastCheckCell.innerHTML = `<small style="color: #7d8590;">${this.formatTimestamp(node.last_check)}</small>`;
+    }
+  }
+
+  // Restore expanded rows after re-rendering
+  restoreExpandedRows() {
+    this.expandedRows.forEach(nodeId => {
+      const detailsRow = document.getElementById(`details-${nodeId}`);
+      const expandButton = document.getElementById(`expand-btn-${nodeId}`);
+
+      if (detailsRow && expandButton) {
+        detailsRow.style.display = 'table-row';
+        expandButton.textContent = '▲';
+        expandButton.title = 'Collapse';
+      }
+    });
+  }
+
+  // Generate consistent color for tag based on its name
+  getTagColor(tagName) {
+    // Predefined color palette for common tags
+    const colorMap = {
+      production: { bg: '#0d1117', color: '#3fb950', border: '#3fb950' },
+      development: { bg: '#0d1117', color: '#d29922', border: '#d29922' },
+      testing: { bg: '#0d1117', color: '#f85149', border: '#f85149' },
+      local: { bg: '#0d1117', color: '#58a6ff', border: '#58a6ff' },
+      external: { bg: '#0d1117', color: '#a5a5a5', border: '#a5a5a5' },
+      secure: { bg: '#0d1117', color: '#3fb950', border: '#3fb950' },
+      reliable: { bg: '#0d1117', color: '#3fb950', border: '#3fb950' },
+      enterprise: { bg: '#0d1117', color: '#8b5cf6', border: '#8b5cf6' },
+      ssl: { bg: '#0d1117', color: '#3fb950', border: '#3fb950' },
+      websocket: { bg: '#0d1117', color: '#f59e0b', border: '#f59e0b' },
+      realtime: { bg: '#0d1117', color: '#06b6d4', border: '#06b6d4' },
+      mainnet: { bg: '#0d1117', color: '#10b981', border: '#10b981' },
+      testnet: { bg: '#0d1117', color: '#f59e0b', border: '#f59e0b' },
+      infura: { bg: '#0d1117', color: '#8b5cf6', border: '#8b5cf6' },
+      geth: { bg: '#0d1117', color: '#06b6d4', border: '#06b6d4' },
+      'bitcoin-core': { bg: '#0d1117', color: '#f7931a', border: '#f7931a' },
+    };
+
+    // Check if we have a predefined color for this tag
+    if (colorMap[tagName.toLowerCase()]) {
+      return colorMap[tagName.toLowerCase()];
+    }
+
+    // Generate consistent color based on tag name hash
+    let hash = 0;
+    for (let i = 0; i < tagName.length; i++) {
+      const char = tagName.charCodeAt(i);
+      hash = (hash << 5) - hash + char;
+      hash = hash & hash; // Convert to 32-bit integer
+    }
+
+    // Use hash to select from predefined color palette
+    const colors = [
+      { bg: '#0d1117', color: '#58a6ff', border: '#58a6ff' }, // Blue
+      { bg: '#0d1117', color: '#3fb950', border: '#3fb950' }, // Green
+      { bg: '#0d1117', color: '#f85149', border: '#f85149' }, // Red
+      { bg: '#0d1117', color: '#d29922', border: '#d29922' }, // Yellow
+      { bg: '#0d1117', color: '#8b5cf6', border: '#8b5cf6' }, // Purple
+      { bg: '#0d1117', color: '#06b6d4', border: '#06b6d4' }, // Cyan
+      { bg: '#0d1117', color: '#f59e0b', border: '#f59e0b' }, // Orange
+      { bg: '#0d1117', color: '#ec4899', border: '#ec4899' }, // Pink
+      { bg: '#0d1117', color: '#10b981', border: '#10b981' }, // Emerald
+      { bg: '#0d1117', color: '#6366f1', border: '#6366f1' }, // Indigo
+    ];
+
+    return colors[Math.abs(hash) % colors.length];
+  }
+
+  // Search functionality
+  handleSearch(query) {
+    this.searchQuery = query.toLowerCase().trim();
+
+    if (this.searchQuery === '') {
+      this.clearSearch();
+      return;
+    }
+
+    // Filter nodes based on search query
+    this.filteredNodes = this.nodes.filter(node => {
+      // Search in node name
+      if (node.name.toLowerCase().includes(this.searchQuery)) {
+        return true;
+      }
+
+      // Search in network
+      if (node.network.toLowerCase().includes(this.searchQuery)) {
+        return true;
+      }
+
+      // Search in blockchain
+      if (node.blockchain.toLowerCase().includes(this.searchQuery)) {
+        return true;
+      }
+
+      // Search in tags
+      if (
+        node.tags &&
+        node.tags.some(tag => tag.toLowerCase().includes(this.searchQuery))
+      ) {
+        return true;
+      }
+
+      return false;
+    });
+
+    // Show clear button
+    document.getElementById('clear-search-btn').style.display = 'inline-block';
+
+    // Update stats
+    this.updateStats();
+
+    // Re-render with filtered nodes
+    this.renderFilteredNodes();
+  }
+
+  clearSearch() {
+    this.searchQuery = '';
+    this.filteredNodes = [];
+    document.getElementById('search-input').value = '';
+    document.getElementById('clear-search-btn').style.display = 'none';
+    this.updateStats();
+    this.render();
+  }
+
+  updateStats() {
+    const totalNodesElement = document.getElementById('total-nodes');
+    const filteredNodesElement = document.getElementById('filtered-nodes');
+    const filteredCountElement = document.getElementById('filtered-count');
+
+    if (totalNodesElement) {
+      totalNodesElement.textContent = this.nodes.length;
+    }
+
+    if (this.searchQuery !== '') {
+      if (filteredNodesElement && filteredCountElement) {
+        filteredCountElement.textContent = this.filteredNodes.length;
+        filteredNodesElement.style.display = 'inline';
+      }
+    } else {
+      if (filteredNodesElement) {
+        filteredNodesElement.style.display = 'none';
+      }
+    }
+  }
+
+  renderFilteredNodes() {
+    const tbody = document.getElementById('nodes-tbody');
+
+    if (this.filteredNodes.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" style="text-align: center; padding: 2rem; color: #7d8590;">
+            No nodes match your search "${this.searchQuery}"
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    // Store current expanded state
+    const currentExpandedState = new Set();
+    this.expandedRows.forEach(nodeId => {
+      const detailsRow = document.getElementById(`details-${nodeId}`);
+      if (detailsRow && detailsRow.style.display !== 'none') {
+        currentExpandedState.add(nodeId);
+      }
+    });
+
+    // Render filtered nodes
+    tbody.innerHTML = this.filteredNodes
+      .map(node => this.renderNodeRow(node))
+      .join('');
+
+    // Restore expanded state
+    requestAnimationFrame(() => {
+      currentExpandedState.forEach(nodeId => {
+        const detailsRow = document.getElementById(`details-${nodeId}`);
+        const expandButton = document.getElementById(`expand-btn-${nodeId}`);
+
+        if (detailsRow && expandButton) {
+          detailsRow.style.display = 'table-row';
+          expandButton.textContent = '▲';
+          expandButton.title = 'Collapse';
+          this.expandedRows.add(nodeId);
+        }
+      });
+    });
+  }
+
+  renderNodeRow(node) {
+    return `
+      <tr data-node-id="${node.id}">
+        <td>
+          <span class="status-badge ${this.getStatusClass(node.status)}">
+            ${this.getStatusText(node.status)}
+          </span>
+        </td>
+        <td>
+          <strong>${node.name}</strong>
+          ${node.last_error ? `<br><small style="color: #f85149;">${node.last_error}</small>` : ''}
+        </td>
+        <td>${node.blockchain}</td>
+        <td>${node.network}</td>
+        <td>
+          <span class="protocol-badge ${node.protocol}">${node.protocol.toUpperCase()}</span>
+        </td>
+        <td>
+          ${
+            node.block_info
+              ? `
+              <div class="block-number">#${node.block_info.number.toLocaleString()}</div>
+              <small style="color: #7d8590;">${this.formatTimestamp(node.block_info.timestamp)}</small>
+          `
+              : 'N/A'
+          }
+        </td>
+        <td>
+          ${
+            node.sync_status
+              ? `
+              <div class="sync-progress">
+                <div class="sync-progress-bar">
+                  <div class="sync-progress-fill" style="width: ${(node.sync_status.sync_progress * 100).toFixed(1)}%"></div>
+                </div>
+                <div class="sync-progress-text">
+                  ${node.sync_status.is_synced ? '' : `${(node.sync_status.sync_progress * 100).toFixed(0)}%`}
+                </div>
+              </div>
+          `
+              : 'N/A'
+          }
+        </td>
+        <td>
+          <small style="color: #7d8590;">${this.formatTimestamp(node.last_check)}</small>
+        </td>
+        <td>
+          <button class="btn btn-primary" onclick="app.handleRefreshNode('${node.id}')" title="Refresh">
+            ↻
+          </button>
+          <button class="btn btn-secondary" id="expand-btn-${node.id}" onclick="app.toggleNodeExpansion('${node.id}')" title="Expand/Collapse">
+            ${(node.urls && node.urls.length > 0) || (node.tags && node.tags.length > 0) ? '▼' : ''}
+          </button>
+          ${
+            !node.from_config
+              ? `
+          <button class="btn btn-danger" onclick="app.handleDeleteNode('${node.id}')" title="Remove">
+            ×
+          </button>
+          `
+              : `
+          <button class="btn btn-disabled" disabled title="Cannot remove config nodes">
+            ×
+          </button>
+          `
+          }
+        </td>
+      </tr>
+      ${
+        (node.urls && node.urls.length > 0) ||
+        (node.tags && node.tags.length > 0)
+          ? `
+      <tr class="node-details-row" id="details-${node.id}" style="display: none;">
+        <td colspan="9" class="node-details-cell" style="padding: 0;">
+          <div class="node-details-content">
+            ${
+              node.tags && node.tags.length > 0
+                ? `
+            <div class="node-section">
+              <h4>Tags</h4>
+              <div class="node-tags-container">
+                ${this.renderNodeTags(node.tags)}
+              </div>
+            </div>
+            `
+                : ''
+            }
+            ${
+              node.urls && node.urls.length > 0
+                ? `
+            <div class="node-section">
+              <h4>External Links</h4>
+              <div class="node-urls-container">
+                ${this.renderNodeURLs(node.urls)}
+              </div>
+            </div>
+            `
+                : ''
+            }
+          </div>
+        </td>
+      </tr>
+      `
+          : ''
+      }
+    `;
+  }
+
   async handleAddNode() {
+    const tagsInput = document.getElementById('node-tags').value;
+    const tags = tagsInput
+      ? tagsInput
+          .split(',')
+          .map(tag => tag.trim())
+          .filter(tag => tag.length > 0)
+      : [];
+
+    // Extract protocol from RPC URL
+    const rpcUrl = document.getElementById('node-rpc').value;
+    let protocol = '';
+    try {
+      const urlObj = new URL(rpcUrl);
+      protocol = urlObj.protocol.replace(':', '').toLowerCase();
+    } catch (error) {
+      this.showError('Invalid RPC URL format');
+      return;
+    }
+
     const formData = {
       name: document.getElementById('node-name').value,
       blockchain: document.getElementById('node-blockchain').value,
       network: document.getElementById('node-network').value,
-      protocol: document.getElementById('node-protocol').value,
-      rpc_url: document.getElementById('node-rpc').value,
+      protocol: protocol,
+      rpc_url: rpcUrl,
+      tags: tags,
       urls: this.getUrlsFromForm(),
     };
 
@@ -498,100 +945,32 @@ class NodeMonitorApp extends Component {
 
   render() {
     const tbody = document.getElementById('nodes-tbody');
-    const totalNodesElement = document.getElementById('total-nodes');
 
-    // Update total nodes count
-    totalNodesElement.textContent = this.nodes.length;
+    // Update stats
+    this.updateStats();
 
     if (this.nodes.length === 0) {
       tbody.innerHTML = `
-                <tr>
-                    <td colspan="9" style="text-align: center; padding: 2rem; color: #7d8590;">
-                        No nodes monitored
-                    </td>
-                </tr>
-            `;
+        <tr>
+          <td colspan="9" style="text-align: center; padding: 2rem; color: #7d8590;">
+            No nodes monitored
+          </td>
+        </tr>
+      `;
       return;
     }
 
-    tbody.innerHTML = this.nodes
-      .map(
-        node => `
-            <tr>
-                <td>
-                    <span class="status-badge ${this.getStatusClass(node.status)}">
-                        ${this.getStatusText(node.status)}
-                    </span>
-                </td>
-                <td>
-                    <strong>${node.name}</strong>
-                    ${node.last_error ? `<br><small style="color: #f85149;">${node.last_error}</small>` : ''}
-                </td>
-                <td>${node.blockchain}</td>
-                <td>${node.network}</td>
-                <td>
-                    <span class="protocol-badge ${node.protocol}">${node.protocol.toUpperCase()}</span>
-                </td>
-                <td>
-                    ${
-                      node.block_info
-                        ? `
-                        <div class="block-number">#${node.block_info.number.toLocaleString()}</div>
-                        <small style="color: #7d8590;">${this.formatTimestamp(node.block_info.timestamp)}</small>
-                    `
-                        : 'N/A'
-                    }
-                </td>
-                <td>
-                    ${
-                      node.sync_status
-                        ? `
-                        <div class="sync-progress">
-                            <div class="sync-progress-bar">
-                                <div class="sync-progress-fill" style="width: ${(node.sync_status.sync_progress * 100).toFixed(1)}%"></div>
-                            </div>
-                            <div class="sync-progress-text">
-                                ${node.sync_status.is_synced ? '' : `${(node.sync_status.sync_progress * 100).toFixed(0)}%`}
-                            </div>
-                        </div>
-                    `
-                        : 'N/A'
-                    }
-                </td>
-                <td>
-                    <small style="color: #7d8590;">${this.formatTimestamp(node.last_check)}</small>
-                </td>
-                <td>
-                    <button class="btn btn-primary" onclick="app.handleRefreshNode('${node.id}')" title="Refresh">
-                        ↻
-                    </button>
-                    <button class="btn btn-secondary" id="expand-btn-${node.id}" onclick="app.toggleNodeExpansion('${node.id}')" title="Expand/Collapse">
-                        ${node.urls && node.urls.length > 0 ? '▼' : ''}
-                    </button>
-                    <button class="btn btn-danger" onclick="app.handleDeleteNode('${node.id}')" title="Remove">
-                        ×
-                    </button>
-                </td>
-            </tr>
-            ${
-              node.urls && node.urls.length > 0
-                ? `
-            <tr class="node-details-row" id="details-${node.id}" style="display: none;">
-                <td colspan="9" class="node-details-cell" style="padding: 0;">
-                    <div class="node-details-content">
-                        <h4>External Links</h4>
-                        <div class="node-urls-container">
-                            ${this.renderNodeURLs(node.urls)}
-                        </div>
-                    </div>
-                </td>
-            </tr>
-            `
-                : ''
-            }
-        `
-      )
-      .join('');
+    // If there's an active search, render filtered nodes
+    if (this.searchQuery !== '') {
+      this.renderFilteredNodes();
+      return;
+    }
+
+    // Render all nodes
+    tbody.innerHTML = this.nodes.map(node => this.renderNodeRow(node)).join('');
+
+    // Restore expanded rows after re-rendering
+    requestAnimationFrame(() => this.restoreExpandedRows());
   }
 
   showError(message) {

@@ -8,6 +8,7 @@ services:
     volumes:
       - ./config/nodes:/root/config/nodes
     environment:
+      - NODES_CONFIG_DIR=/root/config/nodes
       - PORT=8080
     restart: unless-stopped
     healthcheck:

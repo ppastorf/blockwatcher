@@ -16,6 +16,7 @@
       "name": "Ethereum Mainnet Node (HTTP)",
       "rpc_url": "http://localhost:8545",
       "protocol": "http",
+      "tags": ["local", "development", "geth"],
       "urls": [
         {
           "name": "Grafana Dashboard",
@@ -39,6 +40,7 @@
       "name": "Ethereum Mainnet Node (HTTPS)",
       "rpc_url": "https://mainnet.infura.io/v3/YOUR_PROJECT_ID",
       "protocol": "https",
+      "tags": ["production", "infura", "external", "reliable"],
       "urls": [
         {
           "name": "Infura Dashboard",
@@ -62,6 +64,7 @@
       "name": "Ethereum Mainnet Node (WebSocket)",
       "rpc_url": "ws://localhost:8546",
       "protocol": "ws",
+      "tags": ["local", "websocket", "realtime", "testing"],
       "urls": [
         {
           "name": "WebSocket Monitor",
@@ -85,6 +88,7 @@
       "name": "Ethereum Mainnet Node (WSS)",
       "rpc_url": "wss://mainnet.infura.io/ws/v3/YOUR_PROJECT_ID",
       "protocol": "wss",
+      "tags": ["production", "secure", "websocket", "ssl", "enterprise"],
       "urls": [
         {
           "name": "Secure WebSocket Monitor",

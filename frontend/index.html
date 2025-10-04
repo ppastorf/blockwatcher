@@ -13,11 +13,19 @@
         </header>
         
         <main class="main">
+            <div class="search-container">
+                <div class="search-bar">
+                    <input type="text" id="search-input" placeholder="Search nodes by name, network, or tags..." autocomplete="off">
+                    <button id="clear-search-btn" class="btn btn-secondary" style="display: none;">Clear</button>
+                </div>
+            </div>
+            
             <div class="toolbar">
                 <button id="add-node-btn" class="btn btn-primary">+ Add Node</button>
                 <button id="refresh-all-btn" class="btn btn-secondary"> Refresh All</button>
                 <div class="stats">
                     <span id="total-nodes">0</span> nodes
+                    <span id="filtered-nodes" style="display: none;"> (<span id="filtered-count">0</span> shown)</span>
                 </div>
             </div>
             
@@ -74,17 +82,15 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="node-protocol">Protocol</label>
-                        <select id="node-protocol" required>
-                            <option value="http">HTTP</option>
-                            <option value="https">HTTPS</option>
-                            <option value="ws">WebSocket (ws)</option>
-                            <option value="wss">WebSocket Secure (wss)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
                         <label for="node-rpc">RPC URL</label>
                         <input type="text" id="node-rpc" placeholder="http://localhost:8545" required>
+                        <small style="color: #7d8590;">Protocol will be automatically detected from the URL</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="node-tags">Tags (comma-separated)</label>
+                        <input type="text" id="node-tags" placeholder="production, reliable, monitored">
+                        <small style="color: #7d8590;">Optional: Add tags to categorize this node</small>
                     </div>
                     
                     <div class="form-group">

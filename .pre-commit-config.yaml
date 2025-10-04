@@ -54,4 +54,3 @@ repos:
 
 default_stages: [commit]
 fail_fast: false
-exclude: ^(node_modules/|bin/|\.git/)
