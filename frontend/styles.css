@@ -108,6 +108,40 @@ body {
     border-bottom: 1px solid #30363d;
 }
 
+.refresh-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+}
+
+.refresh-controls label {
+    color: #e6edf3;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.refresh-select {
+    padding: 0.25rem 0.5rem;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    color: #e6edf3;
+    font-size: 0.875rem;
+    min-width: 100px;
+}
+
+.refresh-select:focus {
+    outline: none;
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.1);
+}
+
+
 .toolbar .stats {
     color: #7d8590;
     font-size: 12px;
@@ -707,13 +741,17 @@ body {
 
 .modal-content {
     background: white;
-    margin: 5% auto;
+    margin: 2% auto;
     padding: 0;
     border-radius: 12px;
     width: 90%;
     max-width: 500px;
+    max-height: 70vh; /* Reduced to force scrolling */
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
     animation: modalSlideIn 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 @keyframes modalSlideIn {
@@ -739,6 +777,43 @@ body {
     color: #2d3748;
     font-size: 1.5rem;
     font-weight: 700;
+}
+
+.modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    max-height: 300px; /* Force a smaller height to test scrolling */
+    min-height: 0; /* Allow flex item to shrink */
+    height: 300px; /* Explicit height to force scrolling */
+}
+
+/* Custom scrollbar for modal */
+.modal-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+.form-actions {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #e2e8f0;
+    background: #f7fafc;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
 }
 
 .close {
@@ -792,6 +867,18 @@ form {
     gap: 1rem;
     justify-content: flex-end;
     margin-top: 2rem;
+}
+
+/* Expanded modal state */
+.modal-content.expanded {
+    width: 95%;
+    height: 90vh;
+    margin: 2% auto;
+}
+
+.modal-content.expanded .modal-body {
+    max-height: calc(90vh - 200px); /* Account for header and footer */
+    height: auto;
 }
 
 /* Loading spinner */

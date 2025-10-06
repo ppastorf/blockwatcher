@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Blockwatcher - Blockchain Monitor</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
     <div id="app">
@@ -23,6 +26,17 @@
             <div class="toolbar">
                 <button id="add-node-btn" class="btn btn-primary">+ Add Node</button>
                 <button id="refresh-all-btn" class="btn btn-secondary"> Refresh All</button>
+                <div class="refresh-controls">
+                    <label for="refresh-interval">Auto-refresh:</label>
+                    <select id="refresh-interval" class="refresh-select">
+                        <option value="0">Never</option>
+                        <option value="5000">5 seconds</option>
+                        <option value="10000" selected>10 seconds</option>
+                        <option value="30000">30 seconds</option>
+                        <option value="60000">1 minute</option>
+                        <option value="300000">5 minutes</option>
+                    </select>
+                </div>
                 <div class="stats">
                     <span id="total-nodes">0</span> nodes
                     <span id="filtered-nodes" style="display: none;"> (<span id="filtered-count">0</span> shown)</span>
@@ -33,6 +47,7 @@
                 <table class="nodes-table">
                     <thead>
                         <tr>
+                            <th>Actions</th>
                             <th>Status</th>
                             <th>Name</th>
                             <th>Blockchain</th>
@@ -41,7 +56,6 @@
                             <th>Latest Block</th>
                             <th>Sync Progress</th>
                             <th>Last Check</th>
-                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="nodes-tbody">
@@ -58,7 +72,8 @@
                     <h2>Add New Node</h2>
                     <span class="close">&times;</span>
                 </div>
-                <form id="add-node-form">
+                <div class="modal-body">
+                    <form id="add-node-form">
                     <div class="form-group">
                         <label for="node-name">Node Name</label>
                         <input type="text" id="node-name" required>
@@ -93,6 +108,28 @@
                         <small style="color: #7d8590;">Optional: Add tags to categorize this node</small>
                     </div>
                     
+                    <!-- Test content to force scrolling -->
+                    <div class="form-group">
+                        <label>Test Field 1</label>
+                        <input type="text" placeholder="Test input 1">
+                    </div>
+                    <div class="form-group">
+                        <label>Test Field 2</label>
+                        <input type="text" placeholder="Test input 2">
+                    </div>
+                    <div class="form-group">
+                        <label>Test Field 3</label>
+                        <input type="text" placeholder="Test input 3">
+                    </div>
+                    <div class="form-group">
+                        <label>Test Field 4</label>
+                        <input type="text" placeholder="Test input 4">
+                    </div>
+                    <div class="form-group">
+                        <label>Test Field 5</label>
+                        <input type="text" placeholder="Test input 5">
+                    </div>
+                    
                     <div class="form-group">
                         <label>External Links</label>
                         <div id="urls-container">
@@ -101,15 +138,19 @@
                         <button type="button" class="btn btn-secondary btn-sm" id="add-url-btn">+ Add Link</button>
                     </div>
                     
-                    <div class="form-actions">
-                        <button type="button" class="btn btn-secondary" id="cancel-add">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Add Node</button>
-                    </div>
-                </form>
+                    </form>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancel-add">Cancel</button>
+                    <button type="button" class="btn btn-secondary" id="expand-modal-btn" title="Expand/Collapse">
+                        ▼
+                    </button>
+                    <button type="submit" class="btn btn-primary" form="add-node-form">Add Node</button>
+                </div>
             </div>
         </div>
     </div>
     
-    <script src="app.js"></script>
+    <script src="app.js?v=15"></script>
 </body>
 </html>

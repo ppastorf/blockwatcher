@@ -1,0 +1,29 @@
+{
+  "blockchain": "ethereum",
+  "network": "mainnet",
+  "rpc_url": "http://localhost:8545",
+  "protocol": "http",
+  "api_methods": {
+    "latest_block": "eth_getBlockByNumber",
+    "sync_status": "eth_syncing"
+  },
+  "block_interval": "12000000000",
+  "sync_threshold": 5,
+  "query_interval": "30000000000",
+  "nodes": [
+    {
+      "id": "ethereum-anvil-local",
+      "name": "ethereum-anvil-local",
+      "rpc_url": "http://localhost:18545",
+      "protocol": "http",
+      "tags": ["local", "development", "anvil"],
+      "urls": [
+        {
+          "name": "Docs",
+          "url": "https://book.getfoundry.sh/anvil/overview",
+          "type": "docs"
+        }
+      ]
+    }
+  ]
+}

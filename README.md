@@ -48,12 +48,36 @@ pre-commit install
 
 You can run the application with Docker with:
 
+##### Basic Setup (Blockwatcher only)
+
 ```bash
 make build-docker
 make run-docker
 ```
 
 Or using the docker-compose file available in the `build` directory.
+
+##### Full Ethereum Setup (Blockwatcher + Geth + Prysm)
+
+The docker-compose.yml includes complete Ethereum client setup:
+
+```bash
+# Start all services (blockwatcher + geth + prysm)
+docker-compose up -d
+
+# Or start only the Ethereum clients
+docker-compose up -d geth prysm-beacon
+```
+
+**Services included**:
+
+- **Geth**: Ethereum execution client (HTTP RPC on port 8545)
+- **Prysm Beacon Chain**: Ethereum consensus client (REST API on port 3500)
+- **Prysm Validator**: Optional validator for staking
+
+**Network**: Configured for Sepolia testnet by default
+
+See [ETHEREUM_CLIENTS.md](docs/ETHEREUM_CLIENTS.md) for detailed setup instructions.
 
 ## Contributing
 

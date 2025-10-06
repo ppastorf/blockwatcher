@@ -1,4 +1,107 @@
 services:
+  # Generate JWT secret for Geth-Prysm communication
+  jwt-generator:
+    image: alpine:latest
+    container_name: jwt-generator
+    volumes:
+      - ./data/prysm_data:/data
+    command: |
+      sh -c "
+        if [ ! -f /data/jwt.hex ]; then
+          echo 'Generating JWT secret...'
+          openssl rand -hex 32 > /data/jwt.hex
+          echo 'JWT secret generated successfully'
+        else
+          echo 'JWT secret already exists'
+        fi
+      "
+    restart: 'no'
+
+  # Geth Execution Client
+  geth:
+    image: ethereum/client-go:latest
+    container_name: geth
+    ports:
+      - '8545:8545' # HTTP RPC
+      - '8546:8546' # WebSocket RPC
+      - '30303:30303' # P2P
+    volumes:
+      - ./data/geth_data:/root/.ethereum
+      - ./data/prysm_data:/prysm-data
+    command:
+      - --sepolia
+      - --http
+      - --http.addr=0.0.0.0
+      - --http.port=8545
+      - --http.api=eth,net,web3,debug,txpool
+      - --http.corsdomain=*
+      - --http.vhosts=*
+      - --ws
+      - --ws.addr=0.0.0.0
+      - --ws.port=8546
+      - --ws.api=eth,net,web3,debug,txpool
+      - --ws.origins=*
+      - --authrpc.addr=0.0.0.0
+      - --authrpc.port=8551
+      - --authrpc.jwtsecret=/prysm-data/jwt.hex
+      - --syncmode=snap
+      - --cache=1024
+      - --maxpeers=50
+    depends_on:
+      - jwt-generator
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8545']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Prysm Beacon Chain (Consensus Client)
+  prysm-beacon:
+    image: gcr.io/prysmaticlabs/prysm/beacon-chain:latest
+    container_name: prysm-beacon
+    ports:
+      - '4000:4000' # P2P
+      - '3500:3500' # REST API
+    volumes:
+      - ./data/prysm_data:/data
+    command:
+      - --sepolia
+      - --datadir=/data
+      - --rpc-host=0.0.0.0
+      - --rpc-port=3500
+      - --grpc-gateway-host=0.0.0.0
+      - --grpc-gateway-port=3500
+      - --execution-endpoint=http://geth:8551
+      - --jwt-secret=/data/jwt.hex
+      - --checkpoint-sync-url=https://sepolia.beaconstate.info
+      - --genesis-beacon-api-url=https://sepolia.beaconstate.info
+      - --p2p-tcp-port=4000
+      - --p2p-udp-port=4000
+      - --p2p-host-ip=0.0.0.0
+      - --p2p-local-ip=0.0.0.0
+      - --p2p-max-peers=50
+      - --p2p-allowlist=*
+      - --p2p-deny-list=
+      - --enable-debug-rpc-endpoints
+      - --log-level=info
+      - --accept-terms-of-use
+      - --min-sync-peers=1
+      - --target-peers=25
+      - --enable-vectorized-htr
+      - --enable-native-balances
+    depends_on:
+      - geth
+      - jwt-generator
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3500/eth/v1/node/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
   blockwatcher:
     build:
       context: ./
@@ -10,6 +113,9 @@ services:
     environment:
       - NODES_CONFIG_DIR=/root/config/nodes
       - PORT=8080
+    depends_on:
+      - geth
+      - prysm-beacon
     restart: unless-stopped
     healthcheck:
       test:
@@ -25,3 +131,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+volumes:
+  geth_data:
+  prysm_data:

@@ -14,7 +14,7 @@ type BlockInfo struct {
 
 // SyncStatus represents the synchronization status
 type SyncStatus struct {
-	IsSynced     bool      `json:"is_synced"`
+	IsSyncing    bool      `json:"is_synced"`
 	CurrentBlock int64     `json:"current_block"`
 	HighestBlock int64     `json:"highest_block"`
 	SyncProgress float64   `json:"sync_progress"`

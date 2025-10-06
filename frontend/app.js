@@ -1,4 +1,15 @@
 // Simple component system for minimal boilerplate
+console.log('JavaScript file loaded successfully!');
+
+// Auto-redirect to add query parameter for cache-busting
+if (
+  window.location.href === 'http://localhost:8080/' ||
+  window.location.href === 'http://localhost:8080'
+) {
+  console.log('Redirecting to add query parameter...');
+  window.location.href = 'http://localhost:8080/?';
+}
+
 class Component {
   constructor(selector) {
     this.element = document.querySelector(selector);
@@ -186,13 +197,21 @@ class NodeMonitorApp extends Component {
     this.filteredNodes = [];
     this.searchQuery = '';
     this.expandedRows = new Set(); // Track expanded rows
+    this.refreshInterval = null; // Auto-refresh interval
+    this.isRefreshing = false; // Track refresh state
+    this.defaultRefreshInterval = 10000; // 10 seconds default
     this.init();
   }
 
-  init() {
+  async init() {
     this.setupEventListeners();
     this.setupWebSocket();
-    this.loadNodes();
+
+    // Load nodes first, then start auto-refresh
+    await this.loadNodes();
+
+    // Start auto-refresh after initial load
+    this.startAutoRefresh();
   }
 
   setupEventListeners() {
@@ -247,6 +266,19 @@ class NodeMonitorApp extends Component {
         this.hideAddNodeModal();
       }
     });
+
+    // Modal expand/collapse functionality
+    const expandModalBtn = document.getElementById('expand-modal-btn');
+    expandModalBtn.addEventListener('click', () => {
+      this.toggleModalExpansion();
+    });
+
+    // Auto-refresh controls
+    const refreshIntervalSelect = document.getElementById('refresh-interval');
+
+    refreshIntervalSelect.addEventListener('change', e => {
+      this.handleRefreshIntervalChange(parseInt(e.target.value));
+    });
   }
 
   setupWebSocket() {
@@ -256,8 +288,11 @@ class NodeMonitorApp extends Component {
 
     this.ws.on('message', data => {
       if (data.type === 'initial_state') {
-        this.nodes = data.nodes;
-        this.render();
+        // Only use WebSocket initial state if we don't have nodes loaded yet
+        if (this.nodes.length === 0) {
+          this.nodes = data.nodes;
+          this.render();
+        }
       } else if (data.type === 'update') {
         this.updateNodes(data.nodes);
       }
@@ -268,7 +303,24 @@ class NodeMonitorApp extends Component {
 
   async loadNodes() {
     try {
+      console.log('Loading nodes from API...');
       this.nodes = await this.api.getNodes();
+      console.log(`Loaded ${this.nodes.length} nodes:`, this.nodes);
+
+      // Test if nodes have required properties
+      this.nodes.forEach((node, index) => {
+        console.log(`Node ${index}:`, {
+          id: node.id,
+          name: node.name,
+          status: node.status,
+          blockchain: node.blockchain,
+          network: node.network,
+          protocol: node.protocol,
+          tags: node.tags,
+          urls: node.urls,
+        });
+      });
+
       this.render();
     } catch (error) {
       console.error('Failed to load nodes:', error);
@@ -286,6 +338,66 @@ class NodeMonitorApp extends Component {
     document.getElementById('add-node-form').reset();
     // Clear URLs container
     document.getElementById('urls-container').innerHTML = '';
+  }
+
+  toggleModalExpansion() {
+    const modal = document.getElementById('add-node-modal');
+    const modalContent = modal.querySelector('.modal-content');
+    const expandBtn = document.getElementById('expand-modal-btn');
+
+    // Check if modal is currently expanded
+    const isExpanded = modalContent.classList.contains('expanded');
+
+    if (isExpanded) {
+      // Collapse modal
+      modalContent.classList.remove('expanded');
+      expandBtn.textContent = '▼';
+      expandBtn.title = 'Expand';
+    } else {
+      // Expand modal
+      modalContent.classList.add('expanded');
+      expandBtn.textContent = '▲';
+      expandBtn.title = 'Collapse';
+    }
+  }
+
+  // Auto-refresh functionality
+  startAutoRefresh() {
+    if (this.refreshInterval) {
+      clearInterval(this.refreshInterval);
+    }
+
+    const interval = this.defaultRefreshInterval;
+    if (interval > 0) {
+      this.refreshInterval = setInterval(() => {
+        this.refreshAllNodes();
+      }, interval);
+
+      this.isRefreshing = true;
+      console.log(`Auto-refresh started with ${interval}ms interval`);
+    }
+  }
+
+  stopAutoRefresh() {
+    if (this.refreshInterval) {
+      clearInterval(this.refreshInterval);
+      this.refreshInterval = null;
+    }
+
+    this.isRefreshing = false;
+    console.log('Auto-refresh stopped');
+  }
+
+  handleRefreshIntervalChange(newInterval) {
+    this.defaultRefreshInterval = newInterval;
+
+    if (newInterval > 0) {
+      // Start or restart with new interval
+      this.startAutoRefresh();
+    } else {
+      // Stop if interval is set to 0 (Never)
+      this.stopAutoRefresh();
+    }
   }
 
   addUrlField() {
@@ -467,15 +579,15 @@ class NodeMonitorApp extends Component {
     const row = document.querySelector(`tr[data-node-id="${node.id}"]`);
     if (!row) return;
 
-    // Update status badge
+    // Update status badge (now in cell index 1, after Actions)
     const statusCell = row.querySelector('.status-badge');
     if (statusCell) {
       statusCell.className = `status-badge ${this.getStatusClass(node.status)}`;
       statusCell.textContent = this.getStatusText(node.status);
     }
 
-    // Update name and error
-    const nameCell = row.cells[1];
+    // Update name and error (now in cell index 2)
+    const nameCell = row.cells[2];
     if (nameCell) {
       nameCell.innerHTML = `
         <strong>${node.name}</strong>
@@ -483,8 +595,8 @@ class NodeMonitorApp extends Component {
       `;
     }
 
-    // Update latest block
-    const blockCell = row.cells[5];
+    // Update latest block (now in cell index 6)
+    const blockCell = row.cells[6];
     if (blockCell) {
       if (node.block_info) {
         blockCell.innerHTML = `
@@ -496,8 +608,8 @@ class NodeMonitorApp extends Component {
       }
     }
 
-    // Update sync progress
-    const syncCell = row.cells[6];
+    // Update sync progress (now in cell index 7)
+    const syncCell = row.cells[7];
     if (syncCell) {
       if (node.sync_status) {
         syncCell.innerHTML = `
@@ -515,8 +627,8 @@ class NodeMonitorApp extends Component {
       }
     }
 
-    // Update last check
-    const lastCheckCell = row.cells[7];
+    // Update last check (now in cell index 8)
+    const lastCheckCell = row.cells[8];
     if (lastCheckCell) {
       lastCheckCell.innerHTML = `<small style="color: #7d8590;">${this.formatTimestamp(node.last_check)}</small>`;
     }
@@ -532,6 +644,7 @@ class NodeMonitorApp extends Component {
         detailsRow.style.display = 'table-row';
         expandButton.textContent = '▲';
         expandButton.title = 'Collapse';
+        this.expandedRows.add(nodeId);
       }
     });
   }
@@ -713,6 +826,27 @@ class NodeMonitorApp extends Component {
     return `
       <tr data-node-id="${node.id}">
         <td>
+          <button class="btn btn-primary" onclick="app.handleRefreshNode('${node.id}')" title="Refresh">
+            ↻
+          </button>
+          <button class="btn btn-secondary" id="expand-btn-${node.id}" onclick="app.toggleNodeExpansion('${node.id}')" title="Expand/Collapse">
+            ${(node.urls && node.urls.length > 0) || (node.tags && node.tags.length > 0) ? '▼' : ''}
+          </button>
+          ${
+            !node.from_config
+              ? `
+          <button class="btn btn-danger" onclick="app.handleDeleteNode('${node.id}')" title="Remove">
+            ×
+          </button>
+          `
+              : `
+          <button class="btn btn-disabled" disabled title="Cannot remove config nodes">
+            ×
+          </button>
+          `
+          }
+        </td>
+        <td>
           <span class="status-badge ${this.getStatusClass(node.status)}">
             ${this.getStatusText(node.status)}
           </span>
@@ -754,27 +888,6 @@ class NodeMonitorApp extends Component {
         </td>
         <td>
           <small style="color: #7d8590;">${this.formatTimestamp(node.last_check)}</small>
-        </td>
-        <td>
-          <button class="btn btn-primary" onclick="app.handleRefreshNode('${node.id}')" title="Refresh">
-            ↻
-          </button>
-          <button class="btn btn-secondary" id="expand-btn-${node.id}" onclick="app.toggleNodeExpansion('${node.id}')" title="Expand/Collapse">
-            ${(node.urls && node.urls.length > 0) || (node.tags && node.tags.length > 0) ? '▼' : ''}
-          </button>
-          ${
-            !node.from_config
-              ? `
-          <button class="btn btn-danger" onclick="app.handleDeleteNode('${node.id}')" title="Remove">
-            ×
-          </button>
-          `
-              : `
-          <button class="btn btn-disabled" disabled title="Cannot remove config nodes">
-            ×
-          </button>
-          `
-          }
         </td>
       </tr>
       ${
@@ -859,13 +972,26 @@ class NodeMonitorApp extends Component {
 
   async refreshAllNodes() {
     try {
+      // Only refresh if we have nodes
+      if (this.nodes.length === 0) {
+        return;
+      }
+
+      // Refresh all nodes
       for (const node of this.nodes) {
         await this.api.refreshNode(node.id);
       }
-      this.loadNodes();
+
+      // Reload nodes to get updated data
+      await this.loadNodes();
+
+      console.log(`Refreshed ${this.nodes.length} nodes`);
     } catch (error) {
       console.error('Failed to refresh nodes:', error);
-      this.showError('Failed to refresh nodes');
+      // Don't show error for auto-refresh to avoid spam
+      if (!this.isRefreshing) {
+        this.showError('Failed to refresh nodes');
+      }
     }
   }
 
@@ -945,11 +1071,19 @@ class NodeMonitorApp extends Component {
 
   render() {
     const tbody = document.getElementById('nodes-tbody');
+    console.log('Rendering nodes:', this.nodes.length, 'nodes');
+    console.log('Table body element:', tbody);
+
+    if (!tbody) {
+      console.error('Table body element not found!');
+      return;
+    }
 
     // Update stats
     this.updateStats();
 
     if (this.nodes.length === 0) {
+      console.log('No nodes to render, showing empty state');
       tbody.innerHTML = `
         <tr>
           <td colspan="9" style="text-align: center; padding: 2rem; color: #7d8590;">
@@ -962,12 +1096,27 @@ class NodeMonitorApp extends Component {
 
     // If there's an active search, render filtered nodes
     if (this.searchQuery !== '') {
+      console.log('Rendering filtered nodes');
       this.renderFilteredNodes();
       return;
     }
 
     // Render all nodes
-    tbody.innerHTML = this.nodes.map(node => this.renderNodeRow(node)).join('');
+    console.log('Rendering all nodes');
+    try {
+      const nodeRows = this.nodes.map(node => {
+        try {
+          return this.renderNodeRow(node);
+        } catch (error) {
+          console.error('Error rendering node row for', node.id, ':', error);
+          return `<tr><td colspan="9">Error rendering node: ${node.id}</td></tr>`;
+        }
+      });
+      tbody.innerHTML = nodeRows.join('');
+    } catch (error) {
+      console.error('Error rendering nodes:', error);
+      tbody.innerHTML = '<tr><td colspan="9">Error rendering nodes</td></tr>';
+    }
 
     // Restore expanded rows after re-rendering
     requestAnimationFrame(() => this.restoreExpandedRows());
@@ -981,5 +1130,7 @@ class NodeMonitorApp extends Component {
 
 // Initialize the app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('DOM loaded, initializing app...');
   window.app = new NodeMonitorApp();
+  console.log('App initialized:', window.app);
 });

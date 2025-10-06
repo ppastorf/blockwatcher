@@ -41,8 +41,18 @@ func main() {
 	// WebSocket
 	r.HandleFunc("/ws", api.HandleWebSocket(nm))
 
-	// Static files
-	r.PathPrefix("/").Handler(http.FileServer(http.Dir("./frontend/")))
+	// Static files with cache-busting headers
+	staticHandler := http.FileServer(http.Dir("./frontend/"))
+	r.PathPrefix("/").Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Add cache-busting headers for HTML, CSS, and JS files
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" ||
+			r.URL.Path == "/app.js" || r.URL.Path == "/styles.css" {
+			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+			w.Header().Set("Pragma", "no-cache")
+			w.Header().Set("Expires", "0")
+		}
+		staticHandler.ServeHTTP(w, r)
+	}))
 
 	log.Printf("Starting Blockwatcher monitor server on port %s", appConfig.Port)
 	log.Fatal(http.ListenAndServe(":"+appConfig.Port, r))

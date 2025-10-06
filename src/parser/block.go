@@ -36,12 +36,12 @@ func ParseBlockResponse(blockchain string, body []byte) (*models.BlockInfo, erro
 func parseEthereumBlockResponse(body []byte) (*models.BlockInfo, error) {
 	var response struct {
 		Result struct {
-			Number     string `json:"number"`
-			Hash       string `json:"hash"`
-			Timestamp  string `json:"timestamp"`
-			TxCount    int    `json:"transactions"`
-			GasUsed    string `json:"gasUsed"`
-			Difficulty string `json:"difficulty"`
+			Number       string        `json:"number"`
+			Hash         string        `json:"hash"`
+			Timestamp    string        `json:"timestamp"`
+			Transactions []interface{} `json:"transactions"`
+			GasUsed      string        `json:"gasUsed"`
+			Difficulty   string        `json:"difficulty"`
 		} `json:"result"`
 	}
 
@@ -74,7 +74,7 @@ func parseEthereumBlockResponse(body []byte) (*models.BlockInfo, error) {
 		Number:     number,
 		Hash:       response.Result.Hash,
 		Timestamp:  time.Unix(timestamp, 0),
-		TxCount:    response.Result.TxCount,
+		TxCount:    len(response.Result.Transactions),
 		GasUsed:    gasUsed,
 		Difficulty: response.Result.Difficulty,
 	}, nil

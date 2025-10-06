@@ -34,7 +34,7 @@ func (nm *NodeMonitor) QueryNode(node *models.BlockchainNode) error {
 	if err != nil {
 		logrus.Warnf("Failed to get sync status for node %s: %v", node.ID, err)
 		syncStatus = &models.SyncStatus{
-			IsSynced:     false,
+			IsSyncing:    false,
 			CurrentBlock: blockInfo.Number,
 			HighestBlock: blockInfo.Number,
 			SyncProgress: 0,
@@ -51,7 +51,7 @@ func (nm *NodeMonitor) QueryNode(node *models.BlockchainNode) error {
 	node.SyncStatus = syncStatus
 
 	// Determine if node is syncing
-	if !syncStatus.IsSynced && syncStatus.SyncProgress < 0.99 {
+	if syncStatus.IsSyncing && syncStatus.SyncProgress <= 0.99 {
 		node.Status = models.StatusSyncing
 	}
 	nm.mutex.Unlock()
